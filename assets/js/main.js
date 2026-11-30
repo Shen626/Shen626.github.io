@@ -62,62 +62,6 @@
     lb.addEventListener("close", function () { lbStage.textContent = ""; });
   }
 
-  /* The research list and the CV are added once a person is using the page. */
-  var SHOW = true;
-  var KEY = [83, 104, 101, 110, 45, 55, 145, 42, 92];
-  var automated = navigator.webdriver === true ||
-    /bot|crawl|spider|slurp|preview|fetch|headless|lighthouse|archiv|scrap|gpt|claude|anthropic|openai|perplexity|agent|python|curl|wget|http-?client|okhttp|axios|phantom|puppeteer|playwright|selenium/i
-      .test(navigator.userAgent || "");
-  var firstUse = ["pointermove", "pointerdown", "touchstart", "wheel", "keydown", "focusin"];
-  var queue = [];
-  var used = false;
-  function onFirstUse(ev) {
-    if (used || (ev && ev.isTrusted === false)) return;
-    used = true;
-    firstUse.forEach(function (n) { window.removeEventListener(n, onFirstUse, true); });
-    queue.forEach(function (fn) { try { fn(); } catch (e) {} });
-  }
-  if (SHOW && !automated) {
-    firstUse.forEach(function (n) {
-      window.addEventListener(n, onFirstUse, { capture: true, passive: true });
-    });
-  }
-  function unscramble(bytes) {
-    for (var i = 0; i < bytes.length; i++) bytes[i] ^= KEY[i % KEY.length];
-    return bytes;
-  }
-
-  var store = $("#research-data");
-  var list = $("#papers");
-  if (store && list && typeof TextDecoder === "function") {
-    queue.push(function () {
-      var bin = atob(store.textContent.replace(/\s+/g, ""));
-      var bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      list.innerHTML = new TextDecoder("utf-8").decode(unscramble(bytes));
-      store.parentNode.removeChild(store);
-      watchClips(list);
-    });
-  }
-
-  var cvLinks = $$(".js-cv");
-  if (cvLinks.length && window.fetch && window.Blob && window.URL && URL.createObjectURL) {
-    queue.push(function () {
-      fetch("assets/doc/c.bin")
-        .then(function (r) { if (!r.ok) throw new Error(); return r.arrayBuffer(); })
-        .then(function (buf) {
-          var pdf = new Blob([unscramble(new Uint8Array(buf))], { type: "application/pdf" });
-          var url = URL.createObjectURL(pdf);
-          cvLinks.forEach(function (a) {
-            a.setAttribute("href", url);
-            a.setAttribute("download", "Mutian_Shen_CV.pdf");
-            a.parentNode.hidden = false;
-          });
-        })
-        .catch(function () {});
-    });
-  }
-
   /* Email: assembled here so the address is not in the markup as a ready-made mailto:. */
   var mail = ["albertshen2026", "u.northwestern.edu"].join("@");
   $$(".js-mail").forEach(function (a) { a.setAttribute("href", "mailto:" + mail); });
